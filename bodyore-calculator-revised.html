@@ -1,0 +1,714 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>Nutrition Calculator — Body Ore</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0d0f12; --panel:#12151b; --panel2:#171b22; --ink:#ece7db;
+    --muted:#a8a294; --faint:#7d786c; --gold:#c9a24b; --gold-ink:#16130a;
+    --line:#2a2e36; --line-soft:#1e222a; --bad:#e07856; --good:#8fbf7f;
+    --display:"Barlow Condensed","Arial Narrow",sans-serif;
+    --body:"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);
+    font-size:16px;line-height:1.5;
+    padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 84px);
+  }
+  @media(min-width:900px){body{padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+  a{color:var(--gold)}
+  button{font-family:inherit;cursor:pointer}
+
+  /* Header */
+  header{border-bottom:1px solid var(--line-soft)}
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
+  .wordmark{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);text-decoration:none}
+  .wordmark span{color:var(--gold)}
+  .backlink{font-size:14px;font-weight:600;text-decoration:none;padding:10px 4px;white-space:nowrap}
+  .backlink:hover{text-decoration:underline}
+  .hero{padding:34px 0 26px}
+  h1{font-family:var(--display);font-weight:700;text-transform:uppercase;letter-spacing:.02em;
+     font-size:clamp(42px,8vw,68px);line-height:.95;margin:0 0 12px}
+  .subhead{color:var(--muted);max-width:640px;margin:0;font-size:17px}
+  .subhead strong{color:var(--ink);font-weight:600}
+
+  /* Layout */
+  .layout{display:grid;gap:28px;padding:8px 0 40px}
+  @media(min-width:900px){.layout{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}
+    .results-col{position:sticky;top:20px}}
+
+  /* Form */
+  fieldset{border:0;margin:0 0 26px;padding:0}
+  legend,.flabel{font-family:var(--display);font-weight:600;text-transform:uppercase;letter-spacing:.12em;
+    font-size:15px;color:var(--gold);margin:0 0 10px;padding:0}
+  .hint{color:var(--faint);font-size:13.5px;margin:6px 0 0}
+  .warn{color:var(--bad);font-size:14px;margin:8px 0 0;display:none}
+  .warn.show{display:block}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(max-width:520px){.grid3{grid-template-columns:repeat(3,1fr);gap:8px}}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px;font-weight:500}
+  .field .unit{color:var(--faint)}
+  input[type=number],input[type=text]{
+    width:100%;background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    color:var(--ink);font-family:var(--mono);font-size:17px;padding:12px 14px;min-height:48px;
+    -moz-appearance:textfield;appearance:textfield;
+  }
+  input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  input:focus{outline:2px solid var(--gold);outline-offset:1px;border-color:var(--gold)}
+  input.invalid{border-color:var(--bad)}
+  .err{color:var(--bad);font-size:13px;margin:6px 0 0;display:none}
+  .err.show{display:block}
+
+  /* Segmented radios */
+  .seg{display:flex;flex-wrap:wrap;gap:8px}
+  .seg label{position:relative}
+  .seg input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+  .seg label{
+    display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:10px 18px;
+    border:1px solid var(--line);border-radius:999px;background:var(--panel);
+    font-weight:600;font-size:15px;cursor:pointer;color:var(--muted);user-select:none;
+  }
+  .seg label:hover{border-color:var(--faint);color:var(--ink)}
+  .seg label:has(input:checked){background:var(--gold);border-color:var(--gold);color:var(--gold-ink)}
+  .seg label:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+  .seg .sub{font-family:var(--mono);font-size:13px;font-weight:500;opacity:.75}
+
+  /* Activity cards */
+  .acts{display:grid;gap:8px}
+  .acts label{position:relative}
+  .acts input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+  .acts label{
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+    border:1px solid var(--line);border-radius:12px;background:var(--panel);
+    padding:13px 16px;cursor:pointer;min-height:56px;
+  }
+  .acts label:hover{border-color:var(--faint)}
+  .acts .aname{font-weight:600}
+  .acts .adesc{display:block;color:var(--muted);font-size:13.5px;font-weight:400}
+  .acts .amult{font-family:var(--mono);color:var(--gold);font-size:15px;white-space:nowrap}
+  .acts label:has(input:checked){border-color:var(--gold);background:var(--panel2);box-shadow:inset 0 0 0 1px var(--gold)}
+  .acts label:has(input:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+
+  /* Sliders */
+  .slider-row{margin-bottom:18px}
+  .slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .slider-head label{font-weight:600}
+  .slider-val{font-family:var(--mono);color:var(--gold);font-size:16px;white-space:nowrap}
+  input[type=range]{width:100%;height:40px;accent-color:var(--gold);margin:0;cursor:pointer}
+  .slider-scale{display:flex;justify-content:space-between;color:var(--faint);font-size:12px;font-family:var(--mono);margin-top:-4px}
+
+  /* Results */
+  .results{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:26px 24px}
+  .results.paused .dim{opacity:.35}
+  .paused-note{display:none;color:var(--bad);font-weight:600;margin:0 0 16px}
+  .results.paused .paused-note{display:block}
+  .rlabel{font-family:var(--display);text-transform:uppercase;letter-spacing:.14em;font-size:14px;color:var(--gold);font-weight:600}
+  .target{font-family:var(--display);font-weight:700;font-size:clamp(56px,12vw,76px);line-height:1;margin:4px 0 2px}
+  .target small{font-size:22px;color:var(--muted);font-weight:600;letter-spacing:.06em}
+  .delta{color:var(--muted);margin:0 0 20px}
+  .delta strong{color:var(--ink)}
+  .breakdown{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;border-top:1px solid var(--line-soft);
+    border-bottom:1px solid var(--line-soft);padding:16px 0;margin-bottom:20px}
+  .breakdown .b-label{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--faint);font-weight:600}
+  .breakdown .b-val{font-family:var(--mono);font-size:19px;margin-top:2px}
+  .breakdown .b-val small{font-size:12px;color:var(--faint)}
+  .formula-note{color:var(--bad);font-size:14px;margin:-8px 0 16px;display:none}
+  .formula-note.show{display:block}
+
+  .macro{margin-bottom:16px}
+  .macro-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .macro-name{font-weight:700;font-size:17px}
+  .macro-grams{font-family:var(--mono);font-size:17px}
+  .macro-grams small{color:var(--faint);font-size:13px}
+  .bar{height:8px;background:var(--line-soft);border-radius:99px;margin:7px 0 5px;overflow:hidden}
+  .bar i{display:block;height:100%;border-radius:99px;transition:width .25s ease}
+  .bar .p{background:var(--gold)} .bar .c{background:#8fa8bf} .bar .f{background:#b08968}
+  .macro-meta{color:var(--muted);font-size:13.5px;font-family:var(--mono)}
+  .intake-compare{background:var(--panel2);border:1px solid var(--line-soft);border-radius:12px;
+    padding:14px 16px;margin-top:20px;display:none}
+  .intake-compare.show{display:block}
+  .intake-compare p{margin:0}
+  .intake-compare strong{color:var(--gold)}
+
+  .disclaimer{color:var(--faint);font-size:13.5px;margin:18px 2px 0}
+  .cta{margin-top:26px;border-top:1px solid var(--line-soft);padding-top:24px}
+  .cta p{font-family:var(--display);font-size:26px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;line-height:1.15;margin:0 0 16px}
+  .cta-btns{display:flex;flex-wrap:wrap;gap:10px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:13px 24px;
+    border-radius:999px;font-weight:700;font-size:16px;text-decoration:none;border:1px solid var(--gold)}
+  .btn-gold{background:var(--gold);color:var(--gold-ink)}
+  .btn-gold:hover{filter:brightness(1.08)}
+  .btn-ghost{background:transparent;color:var(--gold)}
+  .btn-ghost:hover{background:rgba(201,162,75,.1)}
+
+  /* Coach tools */
+  .coach{border:1px dashed var(--line);border-radius:16px;margin-top:6px}
+  .coach-toggle{width:100%;background:none;border:0;color:var(--muted);display:flex;justify-content:space-between;
+    align-items:center;padding:16px 20px;min-height:52px;font-size:15px;font-weight:600;text-align:left}
+  .coach-toggle .chev{transition:transform .2s;color:var(--gold)}
+  .coach.open .chev{transform:rotate(180deg)}
+  .coach-body{display:none;padding:0 20px 20px}
+  .coach.open .coach-body{display:block}
+  .coach-save{display:flex;gap:10px;flex-wrap:wrap}
+  .coach-save input{flex:1;min-width:180px;font-family:var(--body)}
+  .coach-save button{background:var(--gold);color:var(--gold-ink);border:0;border-radius:10px;
+    font-weight:700;padding:12px 20px;min-height:48px;font-size:15px}
+  .coach-msg{font-size:14px;margin:10px 0 0;display:none}
+  .coach-msg.show{display:block}
+  .saved-list{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+  .saved-list li{display:flex;align-items:center;gap:10px;border:1px solid var(--line-soft);
+    background:var(--panel);border-radius:12px;padding:10px 14px}
+  .saved-list .sname{font-weight:600;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .saved-list .smeta{color:var(--faint);font-size:12.5px;font-family:var(--mono);white-space:nowrap}
+  .saved-list button{min-height:40px;padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px}
+  .btn-load{background:transparent;border:1px solid var(--gold);color:var(--gold)}
+  .btn-del{background:transparent;border:1px solid var(--line);color:var(--muted)}
+  .saved-empty{color:var(--faint);font-size:14px;margin:14px 0 0}
+  .coach-note{color:var(--faint);font-size:13px;margin:14px 0 0}
+
+  footer{border-top:1px solid var(--line-soft);padding:26px 0 34px;color:var(--muted);font-size:14.5px}
+  footer .fmark{font-family:var(--display);font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);font-size:18px}
+  footer .fmark span{color:var(--gold)}
+  footer p{margin:6px 0 0}
+
+  /* Mobile sticky summary */
+  .stickybar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(18,21,27,.96);
+    border-top:1px solid var(--line);backdrop-filter:blur(8px);
+    padding:10px 20px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;align-items:center;justify-content:space-between;gap:14px;
+  }
+  @media(min-width:900px){.stickybar{display:none}}
+  .stickybar .sb-target{font-family:var(--display);font-weight:700;font-size:28px;line-height:1;white-space:nowrap}
+  .stickybar .sb-target small{font-size:12px;color:var(--muted);letter-spacing:.08em}
+  .stickybar .sb-macros{font-family:var(--mono);font-size:12.5px;color:var(--muted);text-align:right;white-space:nowrap}
+  .stickybar .sb-macros b{color:var(--ink);font-weight:600}
+
+  @media(prefers-reduced-motion:reduce){*{transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="topbar">
+      <a class="wordmark" href="https://bodyore.github.io/BodyOre/">BODY ORE<span>.</span></a>
+      <a class="backlink" href="https://bodyore.github.io/BodyOre/">← Coaching</a>
+    </div>
+    <div class="hero">
+      <h1>Nutrition Calculator</h1>
+      <p class="subhead">Estimate your daily calorie and macro targets. Built by <strong>Dhruv</strong>, Certified Personal Trainer (NSQF Level 5) and Sports Nutritionist (NSQF Level 6), 10+ years coaching.</p>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="layout">
+
+    <!-- Inputs -->
+    <form id="calc" novalidate autocomplete="off">
+      <fieldset>
+        <legend>Sex</legend>
+        <div class="seg" role="radiogroup" aria-label="Sex">
+          <label><input type="radio" name="sex" id="sex-m" value="male" checked>Male</label>
+          <label><input type="radio" name="sex" id="sex-f" value="female">Female</label>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Your stats</legend>
+        <div class="grid3">
+          <div class="field">
+            <label for="age">Age <span class="unit">(years)</span></label>
+            <input type="number" id="age" value="30" min="10" max="100" step="1" inputmode="numeric">
+            <p class="err" id="err-age"></p>
+          </div>
+          <div class="field">
+            <label for="height">Height <span class="unit">(cm)</span></label>
+            <input type="number" id="height" value="175" min="100" max="250" step="1" inputmode="decimal">
+            <p class="err" id="err-height"></p>
+          </div>
+          <div class="field">
+            <label for="weight">Weight <span class="unit">(kg)</span></label>
+            <input type="number" id="weight" value="75" min="30" max="300" step="0.1" inputmode="decimal">
+            <p class="err" id="err-weight"></p>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>BMR formula</legend>
+        <div class="seg" role="radiogroup" aria-label="BMR formula">
+          <label><input type="radio" name="formula" id="f-mifflin" value="mifflin" checked>Mifflin-St Jeor</label>
+          <label><input type="radio" name="formula" id="f-katch" value="katch">Katch-McArdle</label>
+          <label><input type="radio" name="formula" id="f-harris" value="harris">Harris-Benedict</label>
+        </div>
+        <div class="grid2" style="margin-top:14px">
+          <div class="field">
+            <label for="bodyfat">Body fat % <span class="unit">(optional, needed for Katch-McArdle)</span></label>
+            <input type="number" id="bodyfat" placeholder="e.g. 18" min="3" max="60" step="0.1" inputmode="decimal">
+            <p class="err" id="err-bodyfat"></p>
+          </div>
+        </div>
+        <p class="warn" id="katch-warn">Katch-McArdle needs your body fat %. Without it, Mifflin-St Jeor is used instead.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Activity level</legend>
+        <div class="acts" role="radiogroup" aria-label="Activity level">
+          <label><input type="radio" name="activity" id="a-12" value="1.2"><span><span class="aname">Sedentary</span><span class="adesc">Desk job, little or no exercise</span></span><span class="amult">×1.2</span></label>
+          <label><input type="radio" name="activity" id="a-1375" value="1.375"><span><span class="aname">Lightly active</span><span class="adesc">Light exercise 1–3 days/week</span></span><span class="amult">×1.375</span></label>
+          <label><input type="radio" name="activity" id="a-155" value="1.55" checked><span><span class="aname">Moderately active</span><span class="adesc">Moderate exercise 3–5 days/week</span></span><span class="amult">×1.55</span></label>
+          <label><input type="radio" name="activity" id="a-1725" value="1.725"><span><span class="aname">Very active</span><span class="adesc">Hard exercise 6–7 days/week</span></span><span class="amult">×1.725</span></label>
+          <label><input type="radio" name="activity" id="a-19" value="1.9"><span><span class="aname">Extremely active</span><span class="adesc">Very hard exercise or a physical job</span></span><span class="amult">×1.9</span></label>
+        </div>
+        <div class="grid2" style="margin-top:14px">
+          <div class="field">
+            <label for="extra">Extra training calories <span class="unit">(kcal/day, optional)</span></label>
+            <input type="number" id="extra" placeholder="0" min="0" max="2000" step="10" inputmode="numeric">
+            <p class="err" id="err-extra"></p>
+          </div>
+        </div>
+        <p class="hint">Only add this if your activity level above doesn't already include your training — otherwise you'll count it twice.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Goal</legend>
+        <div class="seg" role="radiogroup" aria-label="Goal">
+          <label><input type="radio" name="goal" id="g-loss" value="loss" checked>Fat loss</label>
+          <label><input type="radio" name="goal" id="g-maint" value="maintenance">Maintenance</label>
+          <label><input type="radio" name="goal" id="g-gain" value="gain">Muscle gain</label>
+        </div>
+      </fieldset>
+
+      <fieldset id="intensity-field">
+        <legend id="intensity-legend">Deficit size</legend>
+        <div class="seg" id="intensity-seg" role="radiogroup" aria-label="Intensity"></div>
+        <p class="hint" id="intensity-hint"></p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Macros</legend>
+        <div class="slider-row">
+          <div class="slider-head">
+            <label for="protein">Protein</label>
+            <span class="slider-val" id="protein-val">2.0 g/kg</span>
+          </div>
+          <input type="range" id="protein" min="1" max="3" step="0.1" value="2">
+          <div class="slider-scale"><span>1.0</span><span>3.0 g/kg body weight</span></div>
+        </div>
+        <div class="slider-row">
+          <div class="slider-head">
+            <label for="fat">Fat</label>
+            <span class="slider-val" id="fat-val">28% of calories</span>
+          </div>
+          <input type="range" id="fat" min="15" max="40" step="1" value="28">
+          <div class="slider-scale"><span>15%</span><span>40% of calories</span></div>
+        </div>
+        <p class="hint">Carbs fill whatever calories are left after protein and fat.</p>
+        <p class="warn" id="macro-warn">Protein + fat already exceed your calorie target, so carbs are set to 0. Lower protein or fat.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Where you are now</legend>
+        <div class="grid2">
+          <div class="field">
+            <label for="intake">Current daily intake <span class="unit">(kcal, optional)</span></label>
+            <input type="number" id="intake" placeholder="e.g. 2400" min="500" max="10000" step="10" inputmode="numeric">
+            <p class="err" id="err-intake"></p>
+          </div>
+        </div>
+        <p class="hint">Add what you currently eat and we'll compare it against your target.</p>
+      </fieldset>
+
+      <!-- Coach tools -->
+      <div class="coach" id="coach">
+        <button type="button" class="coach-toggle" id="coach-toggle" aria-expanded="false" aria-controls="coach-body">
+          <span>Coach tools</span><span class="chev" aria-hidden="true">▾</span>
+        </button>
+        <div class="coach-body" id="coach-body">
+          <div class="coach-save">
+            <input type="text" id="client-name" placeholder="Client name" aria-label="Client name" maxlength="60">
+            <button type="button" id="save-client">Save client</button>
+          </div>
+          <p class="coach-msg" id="coach-msg" role="status"></p>
+          <ul class="saved-list" id="saved-list"></ul>
+          <p class="saved-empty" id="saved-empty">No saved clients yet. Set the calculator up, add a name, and save.</p>
+          <p class="coach-note">Saved to this browser only — not synced, not visible to anyone else.</p>
+        </div>
+      </div>
+    </form>
+
+    <!-- Results -->
+    <div class="results-col">
+      <section class="results" id="results" aria-label="Your results">
+        <p class="paused-note" id="paused-note" role="alert">Fix the highlighted field above — results are paused.</p>
+        <div class="dim">
+          <div class="rlabel">Daily target</div>
+          <div class="target"><span id="r-target">—</span> <small>KCAL / DAY</small></div>
+          <p class="delta" id="r-delta"></p>
+
+          <div class="breakdown">
+            <div><div class="b-label">BMR</div><div class="b-val"><span id="r-bmr">—</span> <small>kcal</small></div></div>
+            <div><div class="b-label">Activity</div><div class="b-val"><span id="r-activity">—</span> <small>kcal</small></div></div>
+            <div><div class="b-label">TDEE</div><div class="b-val"><span id="r-tdee">—</span> <small>kcal</small></div></div>
+          </div>
+          <p class="formula-note" id="formula-note">Using Mifflin-St Jeor — add body fat % to use Katch-McArdle.</p>
+
+          <div class="macro">
+            <div class="macro-head"><span class="macro-name">Protein</span><span class="macro-grams"><span id="m-p-g">—</span> <small>g/day</small></span></div>
+            <div class="bar"><i class="p" id="m-p-bar" style="width:0%"></i></div>
+            <div class="macro-meta" id="m-p-meta">—</div>
+          </div>
+          <div class="macro">
+            <div class="macro-head"><span class="macro-name">Carbs</span><span class="macro-grams"><span id="m-c-g">—</span> <small>g/day</small></span></div>
+            <div class="bar"><i class="c" id="m-c-bar" style="width:0%"></i></div>
+            <div class="macro-meta" id="m-c-meta">—</div>
+          </div>
+          <div class="macro">
+            <div class="macro-head"><span class="macro-name">Fat</span><span class="macro-grams"><span id="m-f-g">—</span> <small>g/day</small></span></div>
+            <div class="bar"><i class="f" id="m-f-bar" style="width:0%"></i></div>
+            <div class="macro-meta" id="m-f-meta">—</div>
+          </div>
+
+          <div class="intake-compare" id="intake-compare"><p id="intake-text"></p></div>
+        </div>
+      </section>
+
+      <p class="disclaimer">This is an estimate based on standard formulas, not medical advice. Re-assess every 2–4 weeks against your real progress. If you have a medical condition, consult your doctor before changing your diet.</p>
+
+      <div class="cta">
+        <p>Want these numbers built into a full training + nutrition plan?</p>
+        <div class="cta-btns">
+          <a class="btn btn-gold" href="https://bodyore.github.io/BodyOre/#apply">Apply for Coaching</a>
+          <button type="button" class="btn btn-ghost" id="copy-results">Copy my results</button>
+        </div>
+        <p class="hint" id="copy-msg" role="status"></p>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fmark">BODY ORE<span>.</span></div>
+    <p>Online coaching, worldwide. <a href="https://bodyore.github.io/BodyOre/">See coaching →</a></p>
+  </div>
+</footer>
+
+<div class="stickybar" aria-hidden="true">
+  <div class="sb-target"><span id="sb-target">—</span> <small>KCAL/DAY</small></div>
+  <div class="sb-macros" id="sb-macros">P <b>—</b> · C <b>—</b> · F <b>—</b></div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var form = $("calc");
+
+  var INTENSITIES = {
+    loss:  { legend:"Deficit size", hint:"Bigger deficit, faster loss — and harder to stick to. Most people do well at Moderate.",
+             options:[["Mild",-0.10],["Moderate",-0.20],["Aggressive",-0.30]], def:1 },
+    gain:  { legend:"Surplus size", hint:"Bigger surplus, faster gain — with more of it as fat. Lean is the patient option.",
+             options:[["Lean",0.10],["Standard",0.15],["Fast",0.20]], def:1 }
+  };
+  var intensityPct = -0.20;
+  var lastResult = null;
+
+  function radioVal(name){
+    var el = form.querySelector('input[name="'+name+'"]:checked');
+    return el ? el.value : null;
+  }
+  function setRadio(name, value){
+    var els = form.querySelectorAll('input[name="'+name+'"]');
+    for (var i=0;i<els.length;i++) els[i].checked = (els[i].value === String(value));
+  }
+  function fmt(n){ return Math.round(n).toLocaleString("en-IN"); }
+
+  function renderIntensity(keepPct){
+    var goal = radioVal("goal");
+    var field = $("intensity-field"), seg = $("intensity-seg");
+    if (goal === "maintenance"){
+      field.style.display = "none";
+      intensityPct = 0;
+      return;
+    }
+    field.style.display = "";
+    var cfg = INTENSITIES[goal];
+    $("intensity-legend").textContent = cfg.legend;
+    $("intensity-hint").textContent = cfg.hint;
+    var selected = cfg.def;
+    if (keepPct){
+      for (var i=0;i<cfg.options.length;i++) if (cfg.options[i][1] === intensityPct) selected = i;
+    }
+    seg.innerHTML = "";
+    cfg.options.forEach(function(opt, i){
+      var pctLabel = (opt[1] > 0 ? "+" : "−") + Math.abs(Math.round(opt[1]*100)) + "%";
+      var input = document.createElement("input");
+      input.type = "radio"; input.name = "intensity"; input.id = "int-"+i;
+      input.value = String(opt[1]); input.checked = (i === selected);
+      var label = document.createElement("label");
+      label.appendChild(input);
+      label.insertAdjacentHTML("beforeend", opt[0] + ' <span class="sub">' + pctLabel + "</span>");
+      seg.appendChild(label);
+    });
+    intensityPct = cfg.options[selected][1];
+  }
+
+  /* Validation: returns {value, ok}. Empty optional fields are ok with value null. */
+  function checkField(id, opts){
+    var el = $(id), err = $("err-"+id), raw = el.value.trim();
+    function fail(msg){
+      el.classList.add("invalid"); el.setAttribute("aria-invalid","true");
+      if (err){ err.textContent = msg; err.classList.add("show"); }
+      return { value:null, ok:false };
+    }
+    function pass(v){
+      el.classList.remove("invalid"); el.removeAttribute("aria-invalid");
+      if (err){ err.textContent = ""; err.classList.remove("show"); }
+      return { value:v, ok:true };
+    }
+    if (raw === ""){
+      if (opts.optional) return pass(null);
+      return fail(opts.label + " is required.");
+    }
+    var v = Number(raw);
+    if (!isFinite(v)) return fail("Enter a number for " + opts.label.toLowerCase() + ".");
+    if (v < opts.min || v > opts.max)
+      return fail(opts.label + " must be between " + opts.min + " and " + opts.max + (opts.unit ? " " + opts.unit : "") + ".");
+    return pass(v);
+  }
+
+  function bmr(sex, formula, age, height, weight, bodyfat){
+    if (formula === "katch" && bodyfat !== null){
+      var lbm = weight * (1 - bodyfat/100);
+      return { value: 370 + 21.6 * lbm, used:"katch" };
+    }
+    if (formula === "harris"){
+      return { value: sex === "male"
+        ? 88.362 + 13.397*weight + 4.799*height - 5.677*age
+        : 447.593 + 9.247*weight + 3.098*height - 4.330*age, used:"harris" };
+    }
+    return { value: sex === "male"
+      ? 10*weight + 6.25*height - 5*age + 5
+      : 10*weight + 6.25*height - 5*age - 161, used:"mifflin" };
+  }
+
+  function calculate(){
+    var sex = radioVal("sex"), formula = radioVal("formula"), goal = radioVal("goal");
+    var activity = parseFloat(radioVal("activity"));
+    var age = checkField("age",{label:"Age",min:10,max:100,unit:"years"});
+    var height = checkField("height",{label:"Height",min:100,max:250,unit:"cm"});
+    var weight = checkField("weight",{label:"Weight",min:30,max:300,unit:"kg"});
+    var bodyfat = checkField("bodyfat",{label:"Body fat",min:3,max:60,unit:"%",optional:true});
+    var extra = checkField("extra",{label:"Extra training calories",min:0,max:2000,unit:"kcal",optional:true});
+    var intake = checkField("intake",{label:"Current daily intake",min:500,max:10000,unit:"kcal",optional:true});
+
+    var proteinPerKg = parseFloat($("protein").value);
+    var fatPct = parseFloat($("fat").value);
+    $("protein-val").textContent = proteinPerKg.toFixed(1) + " g/kg";
+    $("fat-val").textContent = fatPct + "% of calories";
+
+    var katchMissing = (formula === "katch" && bodyfat.ok && bodyfat.value === null);
+    $("katch-warn").classList.toggle("show", katchMissing);
+
+    var allOk = age.ok && height.ok && weight.ok && bodyfat.ok && extra.ok && intake.ok;
+    $("results").classList.toggle("paused", !allOk);
+    if (!allOk){ lastResult = null; $("sb-target").textContent = "—";
+      $("sb-macros").innerHTML = "P <b>—</b> · C <b>—</b> · F <b>—</b>"; return; }
+
+    var b = bmr(sex, formula, age.value, height.value, weight.value, bodyfat.value);
+    var extraKcal = extra.value || 0;
+    var tdee = b.value * activity + extraKcal;
+    var activityKcal = tdee - b.value;
+    var rawTarget = tdee * (1 + intensityPct);
+
+    /* Round grams first, derive kcal from rounded grams so macros sum exactly. */
+    var pG = Math.round(proteinPerKg * weight.value);
+    var pKcal = pG * 4;
+    var fG = Math.round((rawTarget * fatPct/100) / 9);
+    var fKcal = fG * 9;
+    var cKcalRaw = rawTarget - pKcal - fKcal;
+    var macroOverflow = cKcalRaw < 0;
+    var cG = macroOverflow ? 0 : Math.round(cKcalRaw / 4);
+    var cKcal = cG * 4;
+    var target = pKcal + cKcal + fKcal;
+    $("macro-warn").classList.toggle("show", macroOverflow);
+
+    var diff = target - tdee; /* negative = deficit */
+    var weeklyKg = Math.abs(diff) * 7 / 7700;
+
+    $("r-target").textContent = fmt(target);
+    var deltaEl = $("r-delta");
+    if (goal === "maintenance"){
+      deltaEl.innerHTML = "Eating at maintenance — roughly <strong>" + fmt(tdee) + " kcal</strong> to hold your weight.";
+    } else if (goal === "loss"){
+      deltaEl.innerHTML = "<strong>" + Math.abs(Math.round(intensityPct*100)) + "% deficit</strong> · " +
+        fmt(Math.abs(diff)) + " kcal/day below TDEE · ≈ " + weeklyKg.toFixed(2) + " kg/week loss";
+    } else {
+      deltaEl.innerHTML = "<strong>+" + Math.round(intensityPct*100) + "% surplus</strong> · " +
+        fmt(diff) + " kcal/day above TDEE · ≈ " + weeklyKg.toFixed(2) + " kg/week gain";
+    }
+    $("r-bmr").textContent = fmt(b.value);
+    $("r-activity").textContent = fmt(activityKcal);
+    $("r-tdee").textContent = fmt(tdee);
+    $("formula-note").classList.toggle("show", katchMissing);
+
+    function macro(prefix, grams, kcal){
+      var pct = target > 0 ? Math.round(kcal/target*100) : 0;
+      $("m-"+prefix+"-g").textContent = grams;
+      $("m-"+prefix+"-bar").style.width = pct + "%";
+      $("m-"+prefix+"-meta").textContent = fmt(kcal) + " kcal · " + pct + "%";
+      return pct;
+    }
+    macro("p", pG, pKcal); macro("c", cG, cKcal); macro("f", fG, fKcal);
+
+    var compare = $("intake-compare");
+    if (intake.value !== null){
+      var d = intake.value - target;
+      var txt;
+      if (Math.abs(d) < 25) txt = "You're eating about <strong>" + fmt(intake.value) + " kcal</strong> — right at your target. Hold this and watch the trend for 2–3 weeks.";
+      else if (d > 0) txt = "You're eating about <strong>" + fmt(intake.value) + " kcal</strong> — that's <strong>" + fmt(d) + " kcal above</strong> your target. That's the gap to close, gradually.";
+      else txt = "You're eating about <strong>" + fmt(intake.value) + " kcal</strong> — that's <strong>" + fmt(Math.abs(d)) + " kcal below</strong> your target. You have room to eat more and still hit your goal.";
+      $("intake-text").innerHTML = txt;
+      compare.classList.add("show");
+    } else {
+      compare.classList.remove("show");
+    }
+
+    $("sb-target").textContent = fmt(target);
+    $("sb-macros").innerHTML = "P <b>" + pG + "g</b> · C <b>" + cG + "g</b> · F <b>" + fG + "g</b>";
+
+    lastResult = { target:target, bmr:Math.round(b.value), tdee:Math.round(tdee),
+      pG:pG, cG:cG, fG:fG, pKcal:pKcal, cKcal:cKcal, fKcal:fKcal, goal:goal, diff:Math.round(diff) };
+  }
+
+  form.addEventListener("input", function(e){
+    if (e.target.name === "goal"){ renderIntensity(false); }
+    if (e.target.name === "intensity"){ intensityPct = parseFloat(e.target.value); }
+    calculate();
+  });
+  form.addEventListener("submit", function(e){ e.preventDefault(); });
+
+  /* Copy results */
+  $("copy-results").addEventListener("click", function(){
+    var msg = $("copy-msg");
+    if (!lastResult){ msg.textContent = "Fix the highlighted field first, then copy."; return; }
+    var r = lastResult;
+    var goalLabel = r.goal === "loss" ? "Fat loss" : r.goal === "gain" ? "Muscle gain" : "Maintenance";
+    var text = "My Body Ore nutrition targets (" + goalLabel + ")\n" +
+      "Daily target: " + fmt(r.target) + " kcal\n" +
+      "Protein: " + r.pG + " g (" + fmt(r.pKcal) + " kcal)\n" +
+      "Carbs: " + r.cG + " g (" + fmt(r.cKcal) + " kcal)\n" +
+      "Fat: " + r.fG + " g (" + fmt(r.fKcal) + " kcal)\n" +
+      "BMR: " + fmt(r.bmr) + " kcal · TDEE: " + fmt(r.tdee) + " kcal\n" +
+      "Calculated at Body Ore — https://bodyore.github.io/BodyOre/";
+    function done(){ msg.textContent = "Copied — paste it anywhere."; }
+    function fallback(){
+      var ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); done(); }
+      catch(e){ msg.textContent = "Copy didn't work here — your numbers are on screen above."; }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  });
+
+  /* Coach tools */
+  var STORE_KEY = "bodyore-calculator-clients";
+  function loadClients(){
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+    catch(e){ return []; }
+  }
+  function storeClients(list){
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(list)); } catch(e){}
+  }
+  function snapshot(){
+    return {
+      sex: radioVal("sex"), formula: radioVal("formula"), goal: radioVal("goal"),
+      activity: radioVal("activity"), intensity: intensityPct,
+      age: $("age").value, height: $("height").value, weight: $("weight").value,
+      bodyfat: $("bodyfat").value, extra: $("extra").value, intake: $("intake").value,
+      protein: $("protein").value, fat: $("fat").value
+    };
+  }
+  function applySnapshot(s){
+    setRadio("sex", s.sex); setRadio("formula", s.formula);
+    setRadio("goal", s.goal); setRadio("activity", s.activity);
+    $("age").value = s.age; $("height").value = s.height; $("weight").value = s.weight;
+    $("bodyfat").value = s.bodyfat || ""; $("extra").value = s.extra || "";
+    $("intake").value = s.intake || "";
+    $("protein").value = s.protein; $("fat").value = s.fat;
+    intensityPct = (typeof s.intensity === "number") ? s.intensity : -0.20;
+    renderIntensity(true);
+    calculate();
+  }
+  function renderClients(){
+    var list = loadClients(), ul = $("saved-list");
+    ul.innerHTML = "";
+    $("saved-empty").style.display = list.length ? "none" : "";
+    list.forEach(function(client, idx){
+      var li = document.createElement("li");
+      var name = document.createElement("span"); name.className = "sname"; name.textContent = client.name;
+      var meta = document.createElement("span"); meta.className = "smeta";
+      meta.textContent = client.savedAt || "";
+      var load = document.createElement("button"); load.type = "button"; load.className = "btn-load"; load.textContent = "Load";
+      load.addEventListener("click", function(){
+        applySnapshot(client.data);
+        $("client-name").value = client.name;
+        showCoachMsg("Loaded " + client.name + ".");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+      var del = document.createElement("button"); del.type = "button"; del.className = "btn-del"; del.textContent = "Delete";
+      del.addEventListener("click", function(){
+        var l = loadClients(); l.splice(idx, 1); storeClients(l); renderClients();
+        showCoachMsg("Deleted " + client.name + ".");
+      });
+      li.appendChild(name); li.appendChild(meta); li.appendChild(load); li.appendChild(del);
+      ul.appendChild(li);
+    });
+  }
+  function showCoachMsg(text){
+    var m = $("coach-msg"); m.textContent = text; m.classList.add("show");
+  }
+  $("coach-toggle").addEventListener("click", function(){
+    var coach = $("coach"), open = coach.classList.toggle("open");
+    this.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  $("save-client").addEventListener("click", function(){
+    var name = $("client-name").value.trim();
+    if (!name){ showCoachMsg("Add a client name first."); $("client-name").focus(); return; }
+    if (!lastResult){ showCoachMsg("Fix the highlighted field before saving."); return; }
+    var list = loadClients();
+    var today = new Date().toLocaleDateString("en-IN", { day:"numeric", month:"short", year:"numeric" });
+    var existing = -1;
+    for (var i=0;i<list.length;i++) if (list[i].name.toLowerCase() === name.toLowerCase()) existing = i;
+    var entry = { name:name, savedAt:today, data:snapshot() };
+    if (existing >= 0){ list[existing] = entry; showCoachMsg("Updated " + name + "."); }
+    else { list.push(entry); showCoachMsg("Saved " + name + "."); }
+    storeClients(list); renderClients();
+  });
+
+  renderIntensity(false);
+  renderClients();
+  calculate();
+})();
+</script>
+</body>
+</html>
